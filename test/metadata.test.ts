@@ -60,13 +60,23 @@ describe('mergeMetadata', () => {
   it('empty sidecar fields do not override EXIF values', () => {
     const sidecar = {
       title: 'Photo',
-      camera: '',  // empty string should not override
+      camera: '', // empty string should not override
       lens: '',
     };
     const result = mergeMetadata(baseExif, sidecar);
     // nonEmpty('') returns undefined, so EXIF camera should win
     expect(result.camera).toBe('Canon EOS R5');
     expect(result.lens).toBe('RF 50mm f/1.2L');
+  });
+
+  it('keeps the written day of a sidecar date that includes a timezone', () => {
+    // Older sidecars (or PR #5's format) may hold a full timestamp; the day as
+    // written wins over any conversion (ADR-017).
+    const result = mergeMetadata(baseExif, {
+      title: 'Photo',
+      date: '2026-11-24T23:30:00-05:00',
+    });
+    expect(result.date?.toISOString()).toBe('2026-11-24T23:30:00.000Z');
   });
 
   it('handles GPS from sidecar overriding EXIF', () => {
@@ -196,7 +206,10 @@ describe('mergeMetadata', () => {
   });
 
   it('supports custom freeform license text in sidecar', () => {
-    const sidecar = { title: 'Photo', license: 'Licensed under my special terms' };
+    const sidecar = {
+      title: 'Photo',
+      license: 'Licensed under my special terms',
+    };
     const result = mergeMetadata(baseExif, sidecar);
     expect(result.license).toBe('Licensed under my special terms');
   });
@@ -209,33 +222,67 @@ describe('mergeMetadata', () => {
   });
 
   it('uses the provided default photographer when no sidecar and no EXIF', () => {
-    const result = mergeMetadata(baseExif, undefined, 'all-rights-reserved', 'Jane Doe');
+    const result = mergeMetadata(
+      baseExif,
+      undefined,
+      'all-rights-reserved',
+      'Jane Doe',
+    );
     expect(result.photographer).toBe('Jane Doe');
   });
 
   it('uses EXIF photographer over default', () => {
-    const exifWithArtist: ExifData = { ...baseExif, photographer: 'EXIF Artist' };
-    const result = mergeMetadata(exifWithArtist, undefined, 'all-rights-reserved', 'Default Name');
+    const exifWithArtist: ExifData = {
+      ...baseExif,
+      photographer: 'EXIF Artist',
+    };
+    const result = mergeMetadata(
+      exifWithArtist,
+      undefined,
+      'all-rights-reserved',
+      'Default Name',
+    );
     expect(result.photographer).toBe('EXIF Artist');
   });
 
   it('sidecar photographer overrides EXIF and default', () => {
-    const exifWithArtist: ExifData = { ...baseExif, photographer: 'EXIF Artist' };
+    const exifWithArtist: ExifData = {
+      ...baseExif,
+      photographer: 'EXIF Artist',
+    };
     const sidecar = { title: 'Photo', photographer: 'Sidecar Name' };
-    const result = mergeMetadata(exifWithArtist, sidecar, 'all-rights-reserved', 'Default Name');
+    const result = mergeMetadata(
+      exifWithArtist,
+      sidecar,
+      'all-rights-reserved',
+      'Default Name',
+    );
     expect(result.photographer).toBe('Sidecar Name');
   });
 
   it('empty sidecar photographer does not override EXIF or default', () => {
-    const exifWithArtist: ExifData = { ...baseExif, photographer: 'EXIF Artist' };
+    const exifWithArtist: ExifData = {
+      ...baseExif,
+      photographer: 'EXIF Artist',
+    };
     const sidecar = { title: 'Photo', photographer: '' };
-    const result = mergeMetadata(exifWithArtist, sidecar, 'all-rights-reserved', 'Default Name');
+    const result = mergeMetadata(
+      exifWithArtist,
+      sidecar,
+      'all-rights-reserved',
+      'Default Name',
+    );
     expect(result.photographer).toBe('EXIF Artist');
   });
 
   it('falls back to default photographer when sidecar has no photographer and EXIF has none', () => {
     const sidecar = { title: 'Photo' };
-    const result = mergeMetadata(baseExif, sidecar, 'all-rights-reserved', 'Site Owner');
+    const result = mergeMetadata(
+      baseExif,
+      sidecar,
+      'all-rights-reserved',
+      'Site Owner',
+    );
     expect(result.photographer).toBe('Site Owner');
   });
 });

@@ -35,7 +35,7 @@ describe('writeSiteConfig', () => {
     );
     const parsed = parseYaml(content) as Record<string, unknown>;
     expect(parsed).toMatchObject({ theme: 'editorial', title: 'My Site' });
-    expect(parsed.description).toBeUndefined();
+    expect(parsed['description']).toBeUndefined();
   });
 });
 
@@ -50,7 +50,7 @@ describe('writeGalleriesConfig', () => {
       'utf-8',
     );
     const parsed = parseYaml(content) as { galleries: { slug: string }[] };
-    expect(parsed.galleries[0].slug).toBe('sample');
+    expect(parsed.galleries[0]!.slug).toBe('sample');
   });
 });
 
@@ -63,14 +63,7 @@ describe('writeSidecar', () => {
     };
     await writeSidecar(workDir, 'sample', 'sample-01', meta);
     const content = await readFile(
-      resolve(
-        workDir,
-        'site',
-        'content',
-        'photos',
-        'sample',
-        'sample-01.yaml',
-      ),
+      resolve(workDir, 'site', 'content', 'photos', 'sample', 'sample-01.yaml'),
       'utf-8',
     );
     expect(content).toContain('title: A');

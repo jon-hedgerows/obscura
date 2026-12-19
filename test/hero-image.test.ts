@@ -19,9 +19,16 @@ function makePhoto(
       caption: '',
       tags: [],
       license: 'all-rights-reserved',
+      photographer: '',
     },
     exif: {},
-    variants: [{ width, height, path: `/assets/images/${gallerySlug}/${slug}-2400w.webp` }],
+    variants: [
+      {
+        width,
+        height,
+        path: `/assets/images/${gallerySlug}/${slug}-2400w.webp`,
+      },
+    ],
     thumbnailPath: `/assets/images/${gallerySlug}/${slug}-thumb.webp`,
   };
 }
@@ -49,14 +56,24 @@ describe('selectHeroImage', () => {
     { photo: square, gallery: natureGallery },
   ];
 
-  it('returns configured hero image when set', () => {
-    const result = selectHeroImage(recentPhotos, [gallery, natureGallery], 'travel/sunset');
+  it('returns configured hero image when set, even if auto-selection would skip it', () => {
+    // A portrait: auto-selection would pick travel/sunset instead, so this
+    // only passes if the configured value is actually used.
+    const result = selectHeroImage(
+      recentPhotos,
+      [gallery, natureGallery],
+      'travel/tower',
+    );
     expect(result).toBeDefined();
-    expect(result!.photo.slug).toBe('travel/sunset');
+    expect(result!.photo.slug).toBe('travel/tower');
   });
 
   it('falls back to first landscape photo when no config', () => {
-    const result = selectHeroImage(recentPhotos, [gallery, natureGallery], undefined);
+    const result = selectHeroImage(
+      recentPhotos,
+      [gallery, natureGallery],
+      undefined,
+    );
     expect(result).toBeDefined();
     expect(result!.photo.slug).toBe('travel/sunset');
   });
@@ -66,7 +83,11 @@ describe('selectHeroImage', () => {
       { photo: portrait, gallery },
       { photo: square, gallery: natureGallery },
     ];
-    const result = selectHeroImage(portraitOnly, [gallery, natureGallery], undefined);
+    const result = selectHeroImage(
+      portraitOnly,
+      [gallery, natureGallery],
+      undefined,
+    );
     expect(result).toBeUndefined();
   });
 
@@ -75,9 +96,12 @@ describe('selectHeroImage', () => {
     expect(result).toBeUndefined();
   });
 
-  it('returns undefined when configured hero image is not found', () => {
-    const result = selectHeroImage(recentPhotos, [gallery], 'nonexistent/photo');
-    // Falls back to auto-select
+  it('falls back to auto-selection when configured hero image is not found', () => {
+    const result = selectHeroImage(
+      recentPhotos,
+      [gallery],
+      'nonexistent/photo',
+    );
     expect(result).toBeDefined();
     expect(result!.photo.slug).toBe('travel/sunset');
   });

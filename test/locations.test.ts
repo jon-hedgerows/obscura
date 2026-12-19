@@ -13,6 +13,8 @@ function makePhoto(overrides: Partial<Photo> = {}): Photo {
       location: '',
       caption: '',
       tags: [],
+      license: 'all-rights-reserved',
+      photographer: '',
     },
     exif: {},
     variants: [],
@@ -35,11 +37,27 @@ describe('buildLocationPages', () => {
     const photos = [
       makePhoto({
         slug: 'gallery/a',
-        metadata: { title: 'A', location: 'Berlin', caption: '', tags: [], date: new Date('2024-01-01') },
+        metadata: {
+          title: 'A',
+          location: 'Berlin',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+          date: new Date('2024-01-01'),
+        },
       }),
       makePhoto({
         slug: 'gallery/b',
-        metadata: { title: 'B', location: 'berlin', caption: '', tags: [], date: new Date('2024-02-01') },
+        metadata: {
+          title: 'B',
+          location: 'berlin',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+          date: new Date('2024-02-01'),
+        },
       }),
     ];
     const gallery = makeGallery(photos);
@@ -54,11 +72,27 @@ describe('buildLocationPages', () => {
     const photos = [
       makePhoto({
         slug: 'gallery/old',
-        metadata: { title: 'Old', location: 'Paris', caption: '', tags: [], date: new Date('2023-01-01') },
+        metadata: {
+          title: 'Old',
+          location: 'Paris',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+          date: new Date('2023-01-01'),
+        },
       }),
       makePhoto({
         slug: 'gallery/new',
-        metadata: { title: 'New', location: 'Paris', caption: '', tags: [], date: new Date('2024-06-01') },
+        metadata: {
+          title: 'New',
+          location: 'Paris',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+          date: new Date('2024-06-01'),
+        },
       }),
     ];
     const gallery = makeGallery(photos);
@@ -73,11 +107,25 @@ describe('buildLocationPages', () => {
     const photos = [
       makePhoto({
         slug: 'gallery/a',
-        metadata: { title: 'A', location: 'Berlin', caption: '', tags: [] },
+        metadata: {
+          title: 'A',
+          location: 'Berlin',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+        },
       }),
       makePhoto({
         slug: 'gallery/b',
-        metadata: { title: 'B', location: '', caption: '', tags: [] },
+        metadata: {
+          title: 'B',
+          location: '',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+        },
       }),
     ];
     const gallery = makeGallery(photos);
@@ -91,7 +139,14 @@ describe('buildLocationPages', () => {
     const photos = [
       makePhoto({
         slug: 'gallery/a',
-        metadata: { title: 'A', location: 'Baltic Sea, Germany', caption: '', tags: [] },
+        metadata: {
+          title: 'A',
+          location: 'Baltic Sea, Germany',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+        },
       }),
     ];
     const gallery = makeGallery(photos);
@@ -104,30 +159,79 @@ describe('buildLocationPages', () => {
     const photos = [
       makePhoto({
         slug: 'gallery/a',
-        metadata: { title: 'A', location: 'Zurich', caption: '', tags: [] },
+        metadata: {
+          title: 'A',
+          location: 'Zurich',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+        },
       }),
       makePhoto({
         slug: 'gallery/b',
-        metadata: { title: 'B', location: 'Amsterdam', caption: '', tags: [] },
+        metadata: {
+          title: 'B',
+          location: 'Amsterdam',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+        },
       }),
       makePhoto({
         slug: 'gallery/c',
-        metadata: { title: 'C', location: 'Munich', caption: '', tags: [] },
+        metadata: {
+          title: 'C',
+          location: 'Munich',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+        },
       }),
     ];
     const gallery = makeGallery(photos);
     const pages = buildLocationPages([gallery]);
 
-    expect(pages.map((p) => p.location)).toEqual(['amsterdam', 'munich', 'zurich']);
+    expect(pages.map((p) => p.location)).toEqual([
+      'amsterdam',
+      'munich',
+      'zurich',
+    ]);
   });
 
   it('collects photos across multiple galleries', () => {
     const g1 = makeGallery(
-      [makePhoto({ slug: 'g1/a', metadata: { title: 'A', location: 'Berlin', caption: '', tags: [] } })],
+      [
+        makePhoto({
+          slug: 'g1/a',
+          metadata: {
+            title: 'A',
+            location: 'Berlin',
+            caption: '',
+            tags: [],
+            license: 'all-rights-reserved',
+            photographer: '',
+          },
+        }),
+      ],
       'g1',
     );
     const g2 = makeGallery(
-      [makePhoto({ slug: 'g2/b', metadata: { title: 'B', location: 'Berlin', caption: '', tags: [] } })],
+      [
+        makePhoto({
+          slug: 'g2/b',
+          metadata: {
+            title: 'B',
+            location: 'Berlin',
+            caption: '',
+            tags: [],
+            license: 'all-rights-reserved',
+            photographer: '',
+          },
+        }),
+      ],
       'g2',
     );
     const pages = buildLocationPages([g1, g2]);
@@ -138,7 +242,17 @@ describe('buildLocationPages', () => {
 
   it('returns empty array when no photos have locations', () => {
     const photos = [
-      makePhoto({ slug: 'gallery/a', metadata: { title: 'A', location: '', caption: '', tags: [] } }),
+      makePhoto({
+        slug: 'gallery/a',
+        metadata: {
+          title: 'A',
+          location: '',
+          caption: '',
+          tags: [],
+          license: 'all-rights-reserved',
+          photographer: '',
+        },
+      }),
     ];
     const gallery = makeGallery(photos);
     const pages = buildLocationPages([gallery]);

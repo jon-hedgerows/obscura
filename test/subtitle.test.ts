@@ -21,7 +21,7 @@ function makeConfig(overrides: Partial<SiteConfig> = {}): SiteConfig {
     title: 'Test Site',
     theme: 'editorial',
     recent_shots_count: 12,
-    images: { breakpoints: [400], webp_quality: 85 },
+    images: { breakpoints: [400], webp_quality: 85, max_dimension: 2400 },
     license: 'all-rights-reserved',
     gallery_default_layout: 'masonry',
     social_links: [],
@@ -85,7 +85,9 @@ describe('subtitle template rendering', () => {
       hero: null,
       current_year: 2026,
     });
-    expect(html).toContain('<title>Test Site - Landscapes &amp; Portraits</title>');
+    expect(html).toContain(
+      '<title>Test Site - Landscapes &amp; Portraits</title>',
+    );
     expect(html).toContain('site-title__subtitle');
     expect(html).toContain('Landscapes &amp; Portraits');
   });
@@ -136,7 +138,9 @@ describe('subtitle template rendering', () => {
       current_year: 2026,
     });
     expect(html).toContain('site-title__separator');
-    expect(html).toContain('<span class="site-title__subtitle">Portraits</span>');
+    expect(html).toContain(
+      '<span class="site-title__subtitle">Portraits</span>',
+    );
   });
 
   it('does not include subtitle in footer copyright', () => {

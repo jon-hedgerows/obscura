@@ -1,7 +1,8 @@
-import { mkdir } from 'node:fs/promises';
-import { resolve, basename, extname } from 'node:path';
+import { mkdir, rm } from 'node:fs/promises';
+import { resolve, basename } from 'node:path';
 import sharp from 'sharp';
 import type { ImageConfig, ImageVariant, Photo } from './types.js';
+import { slugifyFilename } from './slugs.js';
 
 const THUMBNAIL_WIDTH = 400;
 
@@ -10,10 +11,16 @@ const THUMBNAIL_WIDTH = 400;
  *
  * The image cache keys entries on the source bytes and the config parameters,
  * neither of which changes when this file does. Bump this whenever a change
- * here alters the variants a given source produces, so existing caches
- * invalidate instead of quietly serving stale output.
+ * here alters the *pixels* of the variants a given source produces (sizes,
+ * encoder settings), so existing caches invalidate instead of quietly serving
+ * stale output.
+ *
+ * Do NOT bump it for naming changes (`imageWebPath`): the cache renames files
+ * whose stored names no longer match, without re-encoding (ADR-013). Version 3
+ * (ADR-019) was bumped for a naming change before that existed, and re-encoded
+ * every photo of every site once.
  */
-export const IMAGE_PIPELINE_VERSION = 2;
+export const IMAGE_PIPELINE_VERSION = 3;
 
 /**
  * Scale a source down so its longest side fits within `maxDimension`.
@@ -46,8 +53,39 @@ function thumbnailFilename(photoBasename: string): string {
   return `${photoBasename}-thumb.webp`;
 }
 
+/**
+ * Web path of a generated image: the variant of the given width, or the
+ * thumbnail. The single source of truth for image names, shared with the
+ * image cache so a cached entry can be checked against the current naming
+ * rules (ADR-013).
+ */
+export function imageWebPath(
+  sourcePath: string,
+  gallerySlug: string,
+  size: number | 'thumb',
+): string {
+  // Named after the photo slug, not the source filename, so image URLs never
+  // contain spaces, commas or umlauts (issue #4, ADR-019).
+  const base = slugifyFilename(sourcePath);
+  const file =
+    size === 'thumb' ? thumbnailFilename(base) : variantFilename(base, size);
+  return `/assets/images/${gallerySlug}/${file}`;
+}
+
 async function ensureDir(dir: string): Promise<void> {
   await mkdir(dir, { recursive: true });
+}
+
+/**
+ * Remove any existing file at `path` before writing it. On case-insensitive
+ * file systems (macOS, Windows), writing `l1005559-400w.webp` over an older
+ * `L1005559-400w.webp` replaces the content but keeps the old spelling, which
+ * then 404s on a case-sensitive web server and doesn't match the paths the
+ * build references. Removing first makes the file get exactly this name.
+ */
+async function prepareOutput(path: string): Promise<string> {
+  await rm(path, { force: true });
+  return path;
 }
 
 export interface ProcessPhotoResult {
@@ -61,14 +99,13 @@ export async function processPhoto(
   distDir: string,
   config: ImageConfig,
 ): Promise<ProcessPhotoResult> {
-  const photoBase = basename(sourcePath, extname(sourcePath));
   const outDir = outputDir(distDir, gallerySlug);
   await ensureDir(outDir);
 
   const image = sharp(sourcePath);
   const metadata = await image.metadata();
-  const sourceWidth: number = (metadata.width as number | undefined) ?? 0;
-  const sourceHeight: number = (metadata.height as number | undefined) ?? 0;
+  const sourceWidth = metadata.width;
+  const sourceHeight = metadata.height;
 
   // Apply the longest-side cap once, up front. Everything downstream works
   // from this effective size, so no individual variant can exceed the cap and
@@ -88,19 +125,15 @@ export async function processPhoto(
       continue;
     }
 
-    const filename = variantFilename(photoBase, breakpoint);
-    const outPath = resolve(outDir, filename);
+    const webPath = imageWebPath(sourcePath, gallerySlug, breakpoint);
+    const outPath = await prepareOutput(resolve(distDir, webPath.slice(1)));
 
     const info = await sharp(sourcePath)
       .resize(breakpoint, undefined, { withoutEnlargement: true })
       .webp({ quality: config.webp_quality })
       .toFile(outPath);
 
-    variants.push({
-      width: info.width,
-      height: info.height,
-      path: `/assets/images/${gallerySlug}/${filename}`,
-    });
+    variants.push({ width: info.width, height: info.height, path: webPath });
   }
 
   // Emit the native (capped) variant whenever the breakpoints leave resolution
@@ -118,31 +151,27 @@ export async function processPhoto(
   }
 
   if (effectiveWidth > maxGeneratedWidth) {
-    const filename = variantFilename(photoBase, effectiveWidth);
-    const outPath = resolve(outDir, filename);
+    const webPath = imageWebPath(sourcePath, gallerySlug, effectiveWidth);
+    const outPath = await prepareOutput(resolve(distDir, webPath.slice(1)));
 
     const info = await sharp(sourcePath)
       .resize(effectiveWidth, undefined, { withoutEnlargement: true })
       .webp({ quality: config.webp_quality })
       .toFile(outPath);
 
-    variants.push({
-      width: info.width,
-      height: info.height,
-      path: `/assets/images/${gallerySlug}/${filename}`,
-    });
+    variants.push({ width: info.width, height: info.height, path: webPath });
   }
 
   // Generate thumbnail
-  const thumbFilename = thumbnailFilename(photoBase);
-  const thumbPath = resolve(outDir, thumbFilename);
+  const thumbnailWebPath = imageWebPath(sourcePath, gallerySlug, 'thumb');
+  const thumbPath = await prepareOutput(
+    resolve(distDir, thumbnailWebPath.slice(1)),
+  );
 
   await sharp(sourcePath)
     .resize(THUMBNAIL_WIDTH, undefined, { withoutEnlargement: true })
     .webp({ quality: config.webp_quality })
     .toFile(thumbPath);
-
-  const thumbnailWebPath = `/assets/images/${gallerySlug}/${thumbFilename}`;
 
   return { variants, thumbnailPath: thumbnailWebPath };
 }

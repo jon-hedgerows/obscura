@@ -1,10 +1,12 @@
 import * as cheerio from 'cheerio';
 import type { ParsedPost, ParseResult, RecoveryWarning } from './types.js';
+import { parseContentDate } from '../dates.js';
 import {
   rewritePhotoCards,
   postProcessShortcodes,
 } from './photo-shortcodes.js';
 import { createTurndown } from './turndown.js';
+import { decodeUrlSegment } from '../slugs.js';
 
 const turndown = createTurndown();
 
@@ -14,7 +16,7 @@ function deriveSlug(pageUrl: string): string {
   if (!m || m[1] === undefined) {
     throw new Error(`post URL does not match /blog/<slug>/: ${pageUrl}`);
   }
-  return m[1];
+  return decodeUrlSegment(m[1]);
 }
 
 export function parseBlogPost(
@@ -28,7 +30,7 @@ export function parseBlogPost(
   const article = $('article').first();
   const title = article.find('h1').first().text().trim();
   const dateAttr = article.find('time').first().attr('datetime');
-  const date = dateAttr ? new Date(dateAttr) : undefined;
+  const date = parseContentDate(dateAttr);
   const tags: string[] = [];
   article.find('.post-list__tags .tag').each((_, el) => {
     const text = $(el).text().trim();

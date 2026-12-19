@@ -10,7 +10,7 @@ Thanks for wanting to make Obscura better! Bug reports, fixes, and improvements 
 
 ## Setup
 
-You'll need [Node.js](https://nodejs.org/) 20 or later.
+You'll need [Node.js](https://nodejs.org/) 22 or later.
 
 ```bash
 git clone https://github.com/<your-username>/obscura.git
@@ -33,7 +33,9 @@ npm run format:check   # or `npm run format` to fix
 npm test
 ```
 
-`lint` and `format` only cover `src/`, but please follow the same style in `test/` as well.
+All four checks cover both `src/` and `test/`. Tests are type-checked through `test/tsconfig.json` (no output is emitted) and linted with the same strict rules as `src/`, with one exception: non-null assertions (`value!`) are allowed in tests (see [ADR-012](docs/adr/ADR-012-eslint-prettier.md)).
+
+GitHub Actions runs the same four checks on every pull request, on Node 22, 24, and 26 (see `.github/workflows/ci.yml`). The tests also run in `America/Los_Angeles` and `Pacific/Auckland`, because dates must not depend on the build machine's timezone ([ADR-017](docs/adr/ADR-017-content-dates.md)). To reproduce that locally: `TZ=America/Los_Angeles npm test`. When handling photo or post dates, always go through `src/dates.ts`. A pull request can only be merged once they pass. If your first pull request's checks show as waiting, that's expected: a maintainer has to approve CI runs for first-time contributors.
 
 ## Code Conventions
 
@@ -74,6 +76,54 @@ Docs are part of the change, not a follow-up. If your pull request changes behav
 
 Significant technical choices — a new dependency, a new pipeline stage, a change in how data is interpreted — are recorded as ADRs in [`docs/adr/`](docs/adr/). If your change makes such a choice, add a **new** ADR (next free number, same structure as the existing ones) rather than rewriting an old one. If it supersedes an earlier decision, say so in both. When in doubt, ask in the issue.
 
+## Using AI Coding Agents
+
+Obscura is built with AI coding agents, and you're welcome to use them too. The bar is the same for every pull request:
+
+- **You own the change.** Be able to explain it, or show it works, ideally with tests in the pull request. "The agent wrote it" isn't an answer in review.
+- **Keep it small.** Agents make big diffs cheap, but reviewing them is still expensive. [One topic per pull request](#before-you-start).
+- **Make the tests meaningful.** A test should fail when the behaviour breaks, not just restate the code.
+- **Say so.** Mention substantial agent use in the pull request, or keep the `Co-Authored-By:` trailer. It's not held against you.
+- **Write issues and comments yourself.** Report only what you've confirmed.
+- **Respect licenses.** Don't contribute code an agent reproduced from an incompatibly licensed source.
+
+[`CLAUDE.md`](CLAUDE.md) gives agents an overview of the pipeline and conventions. It's plain Markdown, so any tool can use it, and fixes to it are welcome.
+
+## Tickets (Optional)
+
+The open backlog lives in [`.beans/`](.beans/): one Markdown file per ticket, managed with [beans](https://github.com/hmans/beans). You can just read the files; nothing needs installing. Bug reports and proposals still go to [GitHub Issues](https://github.com/jemayer/obscura/issues).
+
+If you'd like to use the CLI, install [beans](https://github.com/hmans/beans), then:
+
+```bash
+beans list --ready      # tickets ready to start
+beans show obscura-4z74 # one ticket in full
+```
+
+If your pull request implements a ticket, append its ID to the commit message (`feat(theme): gallery cover images [obscura-51m3]`) and update the ticket in the same commit. Both are optional. Ticket IDs in older commits may refer to tickets that were never published.
+
+To have Claude Code work with the tickets, add the beans hooks to your personal, gitignored `.claude/settings.local.json`:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "beans prime" }] }],
+    "PreCompact": [{ "hooks": [{ "type": "command", "command": "beans prime" }] }]
+  }
+}
+```
+
+`beans prime` tells the agent to track all its work as tickets, so only add it if that's what you want.
+
+## Branches and Pull Requests
+
+`main` only changes through pull requests, and only once CI is green. Maintainers work the same way.
+
+- **Branch off an up-to-date `main`** and keep the branch short-lived: one topic, merged within days, deleted after the merge.
+- **Name it `<type>/<topic>`**, using the commit types below: `fix/webp-exif`, `docs/cli-flags`, `feat/gallery-covers`.
+- **Pull requests are squash-merged**, so the pull request title becomes the commit on `main`. Write it as a [Conventional Commit](#commits). The commits on your branch can be as granular as you like.
+- **If `main` moves on**, rebase your branch onto it or merge `main` in, whichever you prefer.
+
 ## Commits
 
 We use [Conventional Commits](https://www.conventionalcommits.org/):
@@ -86,7 +136,7 @@ For example: `fix(exif): read metadata from WebP containers` or `docs(cli): docu
 
 Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `style`, and `chore`. The scope is usually the module or area you touched (`exif`, `images`, `recover`, `theme`, …).
 
-Maintainers also append an internal ticket ID (e.g. `[obscura-4z74]`) — you don't need to do that.
+Maintainers also append a ticket ID (e.g. `[obscura-4z74]`); see [Tickets](#tickets-optional). You don't need to.
 
 ## License
 

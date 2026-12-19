@@ -114,14 +114,15 @@ All templates have access to:
 |--------|-------------|---------|
 | `dateformat` | Format a date | `{{ date \| dateformat("YYYY-MM-DD") }}` |
 | `datereadable` | Human-readable date | `{{ date \| datereadable }}` → "15 June 2024" |
-| `isodate` | ISO 8601 date string | `{{ date \| isodate }}` |
+| `isodate` | ISO 8601 calendar date, for `<time datetime>` | `{{ date \| isodate }}` → "2024-06-15" |
+| `rfc822` | RFC 822 date, for RSS `<pubDate>` | `{{ date \| rfc822 }}` → "Sat, 15 Jun 2024 00:00:00 GMT" |
 | `srcset` | Generate srcset from variants | `{{ photo.variants \| srcset }}` |
 | `sizes` | Generate sizes attribute | `{{ photo \| sizes }}` |
 | `bestvariant` | Get best variant for width | `{{ variants \| bestvariant(800) }}` |
 | `responsiveimg` | Full `<img>` tag | `{{ photo \| responsiveimg("class") }}` |
 | `bareslug` | Extract photo slug from namespaced slug | `{{ photo.slug \| bareslug }}` |
-| `url` | Build URL with base_url | `{{ "/blog/" \| url }}` |
-| `absurl` | Build absolute URL | `{{ "/blog/" \| absurl }}` |
+| `url` | Build URL with base_path; non-ASCII characters are percent-encoded | `{{ "/blog/" \| url }}` |
+| `absurl` | Build absolute URL with base_url; non-ASCII characters are percent-encoded | `{{ "/blog/" \| absurl }}` |
 | `truncatewords` | Truncate to N words | `{{ text \| truncatewords(50) }}` |
 | `safe_html` | Mark as safe (no escaping) | `{{ html \| safe_html }}` |
 
