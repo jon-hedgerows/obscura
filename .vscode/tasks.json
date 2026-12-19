@@ -24,7 +24,7 @@
     {
       "label": "Deploy Preview",
       "type": "shell",
-      "command": "cd gallery && npx wrangler preview",
+      "command": "npm run build && cd site && npx wrangler preview",
       "group": {
         "kind": "build",
         "isDefault": true
@@ -34,7 +34,7 @@
     {
       "label": "Deploy Production",
       "type": "shell",
-      "command": "cd gallery && npx wrangler deploy",
+      "command": "npm run build && cd site && npx wrangler deploy",
       "group": {
         "kind": "build",
         "isDefault": true
